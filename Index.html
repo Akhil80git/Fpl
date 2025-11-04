@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>25 + 5 Clock</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2rem;
+        }
+
+        .timer-container {
+            margin: 20px 0;
+        }
+
+        #timer-label {
+            font-size: 1.5rem;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        #time-left {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+
+        .controls {
+            margin: 20px 0;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            margin: 0 10px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .length-controls {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+        }
+
+        .control-group {
+            text-align: center;
+        }
+
+        .control-group h3 {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .length-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .length-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            padding: 0;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #break-length, #session-length {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+            min-width: 30px;
+        }
+
+        #beep {
+            display: none;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            #time-left {
+                font-size: 3rem;
+            }
+            
+            .length-controls {
+                flex-direction: column;
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>25 + 5 Clock</h1>
+        
+        <div class="length-controls">
+            <div class="control-group">
+                <h3 id="break-label">Break Length</h3>
+                <div class="length-control">
+                    <button id="break-decrement" class="length-btn">-</button>
+                    <span id="break-length">5</span>
+                    <button id="break-increment" class="length-btn">+</button>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3 id="session-label">Session Length</h3>
+                <div class="length-control">
+                    <button id="session-decrement" class="length-btn">-</button>
+                    <span id="session-length">25</span>
+                    <button id="session-increment" class="length-btn">+</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="timer-container">
+            <div id="timer-label">Session</div>
+            <div id="time-left">25:00</div>
+        </div>
+        
+        <div class="controls">
+            <button id="start_stop">Start</button>
+            <button id="reset">Reset</button>
+        </div>
+        
+        <audio id="beep" preload="auto" src="https://assets.mixkit.co/sfx/preview/mixkit-alarm-digital-clock-beep-989.mp3"></audio>
+    </div>
+
+    <script>
+        let breakLength = 5;
+        let sessionLength = 25;
+        let timeLeft = sessionLength * 60;
+        let timerRunning = false;
+        let timerInterval;
+        let isSession = true;
+
+        const breakLengthElement = document.getElementById('break-length');
+        const sessionLengthElement = document.getElementById('session-length');
+        const timeLeftElement = document.getElementById('time-left');
+        const timerLabelElement = document.getElementById('timer-label');
+        const startStopButton = document.getElementById('start_stop');
+        const resetButton = document.getElementById('reset');
+        const beepSound = document.getElementById('beep');
+
+        // Break length controls
+        document.getElementById('break-decrement').addEventListener('click', () => {
+            if (breakLength > 1) {
+                breakLength--;
+                breakLengthElement.textContent = breakLength;
+                if (!isSession && !timerRunning) {
+                    timeLeft = breakLength * 60;
+                    updateTimeDisplay();
+                }
+            }
+        });
+
+        document.getElementById('break-increment').addEventListener('click', () => {
+            if (breakLength < 60) {
+                breakLength++;
+                breakLengthElement.textContent = breakLength;
+                if (!isSession && !timerRunning) {
+                    timeLeft = breakLength * 60;
+                    updateTimeDisplay();
+                }
+            }
+        });
+
+        // Session length controls
+        document.getElementById('session-decrement').addEventListener('click', () => {
+            if (sessionLength > 1) {
+                sessionLength--;
+                sessionLengthElement.textContent = sessionLength;
+                if (isSession && !timerRunning) {
+                    timeLeft = sessionLength * 60;
+                    updateTimeDisplay();
+                }
+            }
+        });
+
+        document.getElementById('session-increment').addEventListener('click', () => {
+            if (sessionLength < 60) {
+                sessionLength++;
+                sessionLengthElement.textContent = sessionLength;
+                if (isSession && !timerRunning) {
+                    timeLeft = sessionLength * 60;
+                    updateTimeDisplay();
+                }
+            }
+        });
+
+        // Start/Stop button
+        startStopButton.addEventListener('click', () => {
+            if (timerRunning) {
+                clearInterval(timerInterval);
+                startStopButton.textContent = 'Start';
+                timerRunning = false;
+            } else {
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimeDisplay();
+                    
+                    if (timeLeft === 0) {
+                        beepSound.play();
+                    }
+                    
+                    if (timeLeft < 0) {
+                        if (isSession) {
+                            isSession = false;
+                            timeLeft = breakLength * 60;
+                            timerLabelElement.textContent = 'Break';
+                        } else {
+                            isSession = true;
+                            timeLeft = sessionLength * 60;
+                            timerLabelElement.textContent = 'Session';
+                        }
+                    }
+                }, 1000);
+                startStopButton.textContent = 'Pause';
+                timerRunning = true;
+            }
+        });
+
+        // Reset button
+        resetButton.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            breakLength = 5;
+            sessionLength = 25;
+            timeLeft = sessionLength * 60;
+            timerRunning = false;
+            isSession = true;
+            
+            breakLengthElement.textContent = breakLength;
+            sessionLengthElement.textContent = sessionLength;
+            timerLabelElement.textContent = 'Session';
+            startStopButton.textContent = 'Start';
+            beepSound.pause();
+            beepSound.currentTime = 0;
+            
+            updateTimeDisplay();
+        });
+
+        // Update time display
+        function updateTimeDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timeLeftElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Initialize display
+        updateTimeDisplay();
+    </script>
+</body>
+</html>
